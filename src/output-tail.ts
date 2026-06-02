@@ -1,8 +1,15 @@
 import fs from "node:fs";
+import path from "node:path";
 import { createLogger } from "./logger.js";
-import { generateFilename, writeOutputFile, promoteTempPagesToOutput } from "./output.js";
+import {
+  generateFilename,
+  writeOutputFile,
+  promoteTempPagesToOutput,
+  sortedPageFiles,
+} from "./output.js";
 import { composePdfFromJpegs } from "./pdf.js";
 import { uploadAllToPaperless, type PaperlessUploadOptions } from "./paperless-upload.js";
+import { autocropJpeg } from "./flatbed-autocrop.js";
 
 const log = createLogger("output-tail");
 
@@ -13,6 +20,20 @@ export interface FinalizeSessionArgs {
   action: "jpg" | "pdf";
   backPageIndices: number[];
   paperless: PaperlessUploadOptions | undefined;
+  /**
+   * When true, crop+deskew each page in place before promote/compose. Set only
+   * for flatbed scans when FLATBED_AUTOCROP is enabled; never for ADF. The crop
+   * is self-protecting — a bad detection leaves the page untouched.
+   */
+  cropFlatbed?: boolean;
+}
+
+/** Crop + deskew every `page_NN.jpg` in the temp dir, in place. */
+async function autocropPages(sessionTempDir: string): Promise<void> {
+  const pages = sortedPageFiles(fs.readdirSync(sessionTempDir), "jpg");
+  for (const entry of pages) {
+    await autocropJpeg(path.join(sessionTempDir, entry.name));
+  }
 }
 
 /**
@@ -26,6 +47,9 @@ export interface FinalizeSessionArgs {
 export async function finalizeSession(args: FinalizeSessionArgs): Promise<void> {
   const { sessionTempDir, outputDir, sessionTs, action, backPageIndices, paperless } = args;
   try {
+    if (args.cropFlatbed) {
+      await autocropPages(sessionTempDir);
+    }
     let savedPaths: string[];
     if (action === "jpg") {
       savedPaths = promoteTempPagesToOutput(sessionTempDir, outputDir, sessionTs, "jpg");

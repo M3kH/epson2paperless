@@ -25,6 +25,8 @@ export interface ScanSession {
   action: "jpg" | "pdf";
   paperless?: PaperlessUploadOptions;
   printerCertFingerprint?: string;
+  /** Crop+deskew flatbed pages before output (FLATBED_AUTOCROP). */
+  flatbedAutocrop?: boolean;
 }
 
 /**
@@ -164,6 +166,8 @@ export async function runEsci2Scan(
     sessionTs: resolveSessionTimestamp(new Date(), session.outputDir),
     action: session.action,
     paperless: session.paperless,
+    flatbedAutocrop: session.flatbedAutocrop,
+    resolveSource: (ctx) => ctx.source,
   });
   if (!result.ok) throw result.reason;
 }
@@ -190,6 +194,8 @@ export async function runEsci2ScanOverPlain(
     sessionTs: resolveSessionTimestamp(new Date(), session.outputDir),
     action: session.action,
     paperless: session.paperless,
+    flatbedAutocrop: session.flatbedAutocrop,
+    resolveSource: (ctx) => ctx.source,
   });
   if (!result.ok) throw result.reason;
 }

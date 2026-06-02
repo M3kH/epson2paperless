@@ -34,6 +34,10 @@ const configSchema = z
     // help classify unsupported printers that get past welcome+lock but reject
     // `ESC @`. Should remain false in normal operation.
     diagnoseProtocol: z.boolean().default(false),
+    // Fork feature, opt-in. When true, flatbed (not ADF) pages are cropped to
+    // their content and deskewed via ImageMagick before output — handy for
+    // scanning receipts on the glass with the lid open. Off by default.
+    flatbedAutocrop: z.boolean().default(false),
     tempDir: z.string().default(""),
     shutdownTimeoutMs: z.coerce.number().int().min(100).default(30000),
     paperlessUrl: z.string().url("PAPERLESS_URL must be a valid URL").optional(),
@@ -135,6 +139,10 @@ export function loadConfig(): Config {
       process.env.DIAGNOSE_PROTOCOL === undefined
         ? undefined
         : process.env.DIAGNOSE_PROTOCOL === "true",
+    flatbedAutocrop:
+      process.env.FLATBED_AUTOCROP === undefined
+        ? undefined
+        : process.env.FLATBED_AUTOCROP === "true",
   };
 
   return configSchema.parse(raw);

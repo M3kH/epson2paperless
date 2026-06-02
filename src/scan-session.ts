@@ -310,6 +310,18 @@ export interface RunScanSessionOpts<Ctx> {
   action: "jpg" | "pdf";
   paperless?: PaperlessUploadOptions;
   /**
+   * When true, crop+deskew flatbed pages before output (FLATBED_AUTOCROP). Only
+   * takes effect together with `resolveSource` reporting "flatbed"; the generic
+   * engine stays source-agnostic and defers the flatbed test to the caller.
+   */
+  flatbedAutocrop?: boolean;
+  /**
+   * Reads the resolved scan source off the (scanner-specific) context. Supplied
+   * by the scanner shell that knows the Ctx shape. Used only to gate
+   * `flatbedAutocrop` to flatbed scans.
+   */
+  resolveSource?: (ctx: Ctx) => "adf" | "flatbed";
+  /**
    * Test-only: allow reaching DONE without any flushPage having fired.
    * Production paths must never set this — zero-page completion is a
    * real failure mode (printer-side error that aborted before pixel
@@ -365,6 +377,7 @@ export async function runScanSession<Ctx>(
     /** Promotes pages from sessionTempDir to outputDir via the output pipeline. */
     async function runFinalize(tempDir: string): Promise<void> {
       const { finalizeSession } = await import("./output-tail.js");
+      const cropFlatbed = opts.flatbedAutocrop === true && opts.resolveSource?.(ctx) === "flatbed";
       await finalizeSession({
         sessionTempDir: tempDir,
         outputDir: opts.outputDir,
@@ -372,6 +385,7 @@ export async function runScanSession<Ctx>(
         action: opts.action,
         backPageIndices,
         paperless: opts.paperless,
+        cropFlatbed,
       });
     }
 

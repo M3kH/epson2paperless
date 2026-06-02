@@ -116,6 +116,7 @@ export async function dispatchScanSession(args: DispatchArgs): Promise<void> {
       action: args.action,
       paperless: args.paperless,
       printerCertFingerprint: args.config.printerCertFingerprint,
+      flatbedAutocrop: args.config.flatbedAutocrop,
     });
   }
   if (variant === "esci2-plain") {
@@ -133,6 +134,7 @@ export async function dispatchScanSession(args: DispatchArgs): Promise<void> {
       duplex: args.duplex,
       action: args.action,
       paperless: args.paperless,
+      flatbedAutocrop: args.config.flatbedAutocrop,
     });
   }
   // Legacy. Source is autodetected from the FS F status byte (see esci/scanner.ts
